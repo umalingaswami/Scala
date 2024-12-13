@@ -91,6 +91,11 @@ trait JavaUniverseForce { self: runtime.JavaUniverse  =>
     this.DiscardedValue
     this.DiscardedExpr
     this.BooleanParameterType
+    this.RightAssociative
+    this.RightAssociativeArg
+    this.AppliedImplicitView
+    this.AppliedToImplicitArgs
+    this.Stabilizers
     this.noPrint
     this.typeDebug
     // inaccessible: this.posAssigner
