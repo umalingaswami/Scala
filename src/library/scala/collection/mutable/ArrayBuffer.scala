@@ -278,6 +278,23 @@ class ArrayBuffer[A] private (initialElements: Array[AnyRef], initialSize: Int)
 
   override def sliding(size: Int, step: Int): Iterator[ArrayBuffer[A]] =
     new MutationTracker.CheckedIterator(super.sliding(size = size, step = step), mutationCount)
+
+  override def foreach[U](f: A => U): Unit = array.foreach(elem => f(elem.asInstanceOf[A]), length)
+
+  override def filter(pred: A => Boolean): ArrayBuffer[A] = array.filter(elem => pred(elem.asInstanceOf[A]), length)(ArrayBuffer.newBuilder[AnyRef])
+    .asInstanceOf[ArrayBuffer[A]]
+
+  override def filterNot(pred: A => Boolean): ArrayBuffer[A] = filter(x => !pred(x))
+
+  override def indexWhere(p: A => Boolean, from: Int): Int = array.asInstanceOf[Array[A]].indexWhere(elem => p(elem), from, length)
+
+  override def find(p: A => Boolean): Option[A] = array.asInstanceOf[Array[A]].find(p, 0, length)
+
+  override def exists(p: A => Boolean): Boolean = indexWhere(p) >= 0
+
+  override def forall(p: A => Boolean): Boolean = array.asInstanceOf[Array[A]].forall(elem => p(elem), length)
+
+  override def count(p: A => Boolean): Int = array.asInstanceOf[Array[A]].count(elem => p(elem), length)
 }
 
 /**
