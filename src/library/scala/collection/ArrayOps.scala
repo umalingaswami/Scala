@@ -557,15 +557,23 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
     *  @param p  the predicate used to test elements.
     *  @return   a new array consisting of all elements of this array that satisfy the given predicate `p`.
     */
-  def filter(p: A => Boolean): Array[A] = {
-    val res = ArrayBuilder.make[A]
+  def filter(p: A => Boolean): Array[A] = filter(p, xs.length)(Array.newBuilder)
+
+  /** Selects all elements of this array which satisfy a predicate.
+   *
+   *  @param p  the predicate used to test elements.
+   *  @return   a new array consisting of all elements of this array that satisfy the given predicate `p`.
+   */
+  def filter[C](p: A => Boolean, len: Int)(implicit b: mutable.Builder[A, C]): C = {
     var i = 0
-    while(i < xs.length) {
+    while (i < len) {
       val x = xs(i)
-      if(p(x)) res += x
+      if (p(x)) {
+        b += x
+      }
       i += 1
     }
-    res.result()
+    b.result()
   }
 
   /** Selects all elements of this array which do not satisfy a predicate.
@@ -689,10 +697,19 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
     *  @return  the index `>= from` of the first element of this array that satisfies the predicate `p`,
     *           or `-1`, if none exists.
     */
-  def indexWhere(@deprecatedName("f", "2.13.3") p: A => Boolean, from: Int = 0): Int = {
+  def indexWhere(@deprecatedName("f", "2.13.3") p: A => Boolean, from: Int = 0): Int = indexWhere(p, from, xs.length)
+
+  /** Finds index of the first element satisfying some predicate after or at some start index.
+   *
+   * @param p    the predicate used to test elements.
+   * @param from the start index
+   * @return the index `>= from` of the first element of this array that satisfies the predicate `p`,
+   *         or `-1`, if none exists.
+   */
+  def indexWhere(p: A => Boolean, from: Int, len: Int): Int = {
     var i = from
-    while(i < xs.length) {
-      if(p(xs(i))) return i
+    while (i < len) {
+      if (p(xs(i))) return i
       i += 1
     }
     -1
@@ -735,9 +752,19 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
     *  @return        an option value containing the first element in the array
     *                 that satisfies `p`, or `None` if none exists.
     */
-  def find(@deprecatedName("f", "2.13.3") p: A => Boolean): Option[A] = {
-    val idx = indexWhere(p)
-    if(idx == -1) None else Some(xs(idx))
+  def find(@deprecatedName("f", "2.13.3") p: A => Boolean): Option[A] = find(p, 0, xs.length)
+
+  /** Finds the first element of the array satisfying a predicate, if any.
+   *
+   * @param p    the predicate used to test elements.
+   * @param from the start index.
+   * @param len  the length of the array to consider.
+   * @return an option value containing the first element in the array
+   *         that satisfies `p`, or `None` if none exists.
+   */
+  def find(p: A => Boolean, from: Int, len: Int): Option[A] = {
+    val idx = indexWhere(p, from = 0, len)
+    if (idx == -1) None else Some(xs(idx))
   }
 
   /** Tests whether a predicate holds for at least one element of this array.
@@ -753,10 +780,19 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
     *  @return        `true` if this array is empty or the given predicate `p`
     *                 holds for all elements of this array, otherwise `false`.
     */
-  def forall(@deprecatedName("f", "2.13.3") p: A => Boolean): Boolean = {
+  def forall(@deprecatedName("f", "2.13.3") p: A => Boolean): Boolean = forall(p, xs.length)
+
+  /** Tests whether a predicate holds for all elements of this array.
+   *
+   * @param p   the predicate used to test elements.
+   * @param len the number of elements to consider.
+   * @return `true` if this array is empty or the given predicate `p`
+   *         holds for all elements of this array, otherwise `false`.
+   */
+  def forall(p: A => Boolean, len: Int): Boolean = {
     var i = 0
-    while(i < xs.length) {
-      if(!p(xs(i))) return false
+    while (i < xs.length) {
+      if (!p(xs(i))) return false
       i += 1
     }
     true
@@ -1317,8 +1353,12 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
   /** Apply `f` to each element for its side effects.
     * Note: [U] parameter needed to help scalac's type inference.
     */
-  def foreach[U](f: A => U): Unit = {
-    val len = xs.length
+  def foreach[U](f: A => U): Unit = foreach(f, xs.length)
+
+  /** Apply `f` to each element for its side effects.
+   * Note: [U] parameter needed to help scalac's type inference.
+   */
+  def foreach[U](f: A => U, len: Int = xs.length): Unit = {
     var i = 0
     (xs: Any @unchecked) match {
       case xs: Array[AnyRef]  => while (i < len) { f(xs(i).asInstanceOf[A]); i = i+1 }
@@ -1485,9 +1525,11 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
   }
 
   /** Counts the number of elements in this array which satisfy a predicate */
-  def count(p: A => Boolean): Int = {
+  def count(p: A => Boolean): Int = count(p, xs.length)
+
+  /** Counts the number of elements in this array which satisfy a predicate */
+  def count(p: A => Boolean, len: Int): Int = {
     var i, res = 0
-    val len = xs.length
     while(i < len) {
       if(p(xs(i))) res += 1
       i += 1
